@@ -1,0 +1,7 @@
+# Real Wi-Fi / broker address / keys: never commit
+.env
+secrets.h
+# Local data and environments
+raspberry/paths.db
+.venv/
+__pycache__/
