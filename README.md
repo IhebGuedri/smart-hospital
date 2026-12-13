@@ -110,7 +110,3 @@ Projet académique, non prêt pour la production :
 - La connexion patient se fait par CIN seule ; il faudrait ajouter une vérification (SMS / OTP).
 - Le broker MQTT et la page locale du robot n'ont pas de mot de passe : à utiliser uniquement sur un réseau fermé.
 - L'état des conversations de l'assistant est en mémoire et se perd au redémarrage du service IA.
-
-## Équipe
-
-Iheb Guedri · Aya Ouesleti · Oumayma Messaoudi
