@@ -20,7 +20,7 @@ import java.util.regex.Pattern;
 /**
  * Gestion du robot guide, réservée à l'administrateur : enregistrer un trajet, tester Aller / Retour,
  * renommer, supprimer, lier une salle à un médecin, STOP, suivi des guidages.
- * Relais vers le serveur du robot (robot_mqtt/raspberry/app.py) avec la clé X-Robot-Key :
+ * Relais vers le serveur du robot (Robot/raspberry/app.py) avec la clé X-Robot-Key :
  * le principe de navigation (enregistrement à la télécommande puis rejeu du trajet) ne change pas.
  */
 @RestController
@@ -102,6 +102,6 @@ public class RobotAdminController {
 
     private ResponseEntity<String> unavailable() {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).contentType(MediaType.APPLICATION_JSON)
-                .body("{\"message\":\"Serveur du robot injoignable (" + robotUrl + "). Vérifie que robot_mqtt/raspberry/app.py tourne.\"}");
+                .body("{\"message\":\"Serveur du robot injoignable (" + robotUrl + "). Vérifie que Robot/raspberry/app.py tourne.\"}");
     }
 }

@@ -2,7 +2,7 @@
 Robot guide : un patient qui a un rendez-vous MAINTENANT peut demander au robot de l'accueil de
 l'accompagner jusqu'au cabinet du médecin (bouton, chat, ou à la voix en derja / fr / en).
 
-Le robot est piloté par le serveur Flask du projet robot_mqtt (ROBOT_URL) :
+Le robot est piloté par le serveur Flask du dossier Robot/raspberry (ROBOT_URL) :
     POST   /api/guide            {patient_key, patient, doctor_id, doctor_nom} -> demande (file d'attente)
     GET    /api/guide/<id>       état : queued | guiding | arrived | done | failed | cancelled
     DELETE /api/guide/<id>       annule une demande encore en attente

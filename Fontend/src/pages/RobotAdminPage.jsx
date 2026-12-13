@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react'
 import { Icon } from '../components/ui/Icon'
 import { apiFetch } from '@/lib/api'
 
-// Espace administrateur : gestion du robot guide (serveur robot_mqtt, via Spring /admin/robot).
+// Espace administrateur : gestion du robot guide (serveur Robot/raspberry, via Spring /admin/robot).
 // Le principe de navigation ne change pas : on conduit le robot à la télécommande depuis l'accueil
 // pour ENREGISTRER le trajet vers une salle, puis le robot REJOUE ce trajet (Aller) et revient (Retour).
 

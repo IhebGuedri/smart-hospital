@@ -35,7 +35,7 @@ GEMINI_VERTEX = os.getenv("GEMINI_VERTEX", "false").lower() == "true"  # clé Ve
 DIAGNOSTIC_MODEL = os.getenv("DIAGNOSTIC_MODEL", "mediassist-8b-q4-k-m")
 DIAGNOSTIC_TIMEOUT = float(os.getenv("DIAGNOSTIC_TIMEOUT", "20"))
 
-# --- Robot guide (serveur Flask du projet robot_mqtt). Vide = guidage désactivé
+# --- Robot guide (serveur Flask du dossier Robot/raspberry). Vide = guidage désactivé
 ROBOT_URL = os.getenv("ROBOT_URL", "http://localhost:5000").rstrip("/")
 ROBOT_API_KEY = os.getenv("ROBOT_API_KEY", "")             # = ROBOT_API_KEY du serveur robot (optionnel)
 ROBOT_WINDOW_BEFORE_MIN = int(os.getenv("ROBOT_WINDOW_BEFORE_MIN", "60"))   # guidage possible X min avant le RDV
