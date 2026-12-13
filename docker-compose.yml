@@ -1,0 +1,113 @@
+# Hôpital Intelligent : tout le projet en conteneurs.
+#
+#   copier .env.example en .env (puis renseigner les secrets ; AiService/.env est aussi lu s'il existe)
+#   docker compose up -d --build
+#
+#   Front web        http://localhost:3000          (nginx : /api -> backend, /ai -> service IA)
+#   API Spring       http://localhost:8080          (aussi pour l'application Android)
+#   Service IA       http://localhost:8000/health   (aussi pour l'application Android)
+#   APK Android      docker compose --profile mobile run --rm mobile-apk  -> Mobile/dist/hospital-debug.apk
+
+name: hospital
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hospital_db
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # Port 5433 côté PC pour ne pas entrer en conflit avec un PostgreSQL local (5432).
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d hospital_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build: ./Backend/hospital_backend
+    image: hospital-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/hospital_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SHOW_SQL: "false"
+      JWT_SECRET: ${JWT_SECRET:?Définir JWT_SECRET dans .env}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-true}
+      VALIDATION_AVANT_RDV: ${VALIDATION_AVANT_RDV:-false}
+      # Doit être égal à INTERNAL_KEY du service IA (POST /internal/rapports)
+      AI_INTERNAL_KEY: ${INTERNAL_KEY:?Définir INTERNAL_KEY dans .env}
+      ROBOT_URL: ${ROBOT_URL:-http://host.docker.internal:5000}
+      ROBOT_API_KEY: ${ROBOT_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    healthcheck:
+      # Le port 8080 accepte les connexions = Spring a démarré.
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+
+  ai:
+    build:
+      context: ./AiService
+      args:
+        WITH_OCR: ${WITH_OCR:-true}
+    image: hospital-ai
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Clés LLM / Gemini : AiService/.env (facultatif) ; les valeurs de « environment » priment.
+    env_file:
+      - path: ./AiService/.env
+        required: false
+    environment:
+      SPRING_URL: http://backend:8080
+      INTERNAL_KEY: ${INTERNAL_KEY}
+      OCR_DIR: /app/ocr
+      OCR_PRELOAD: ${WITH_OCR:-true}
+      ROBOT_URL: ${ROBOT_URL:-http://host.docker.internal:5000}
+      ROBOT_API_KEY: ${ROBOT_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Modèles PaddleOCR téléchargés au premier démarrage : gardés entre les redémarrages
+      - paddlex-cache:/home/app/.paddlex
+    ports:
+      - "${AI_PORT:-8000}:8000"
+
+  web:
+    build: ./Fontend
+    image: hospital-web
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - ai
+    ports:
+      - "${WEB_PORT:-3000}:80"
+
+  # Compilation de l'APK Android (pas un serveur) : lancée à la demande avec le profil « mobile ».
+  mobile-apk:
+    build: ./Mobile
+    image: hospital-mobile-builder
+    profiles: ["mobile"]
+    volumes:
+      - ./Mobile/dist:/out
+
+volumes:
+  db-data:
+  paddlex-cache:

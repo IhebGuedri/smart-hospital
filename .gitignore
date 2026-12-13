@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------- secrets (ne jamais commiter)
+.env
+.env.*
+!.env.example
+**/application-secrets.properties
+*.pem
+*.key
+*.jks
+*.keystore
+*.p12
+local.properties
+
+# Copies de travail contenant de vraies clés
+AiService/backup/
+
+# ---------------------------------------------------------------- dépendances et builds
+node_modules/
+dist/
+build/
+target/
+.gradle/
+.kotlin/
+.expo/
+web-build/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.apk
+*.aab
+Mobile/dist/
+
+# ---------------------------------------------------------------- IDE / OS / outils
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+
+# ---------------------------------------------------------------- journaux et fichiers temporaires
+*.log
+logs/
+*.tmp
+test_voix.wav

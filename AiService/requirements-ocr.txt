@@ -1,0 +1,7 @@
+# Scan de la CIN (ocr/extract.py : YOLO + PaddleOCR). Versions du venv du TP où l'OCR a été validé.
+# torch / torchvision sont installés à part depuis l'index CPU de PyTorch (voir Dockerfile).
+ultralytics==8.4.208
+paddlepaddle==3.3.1
+paddleocr==3.7.0
+opencv-python-headless
+pillow

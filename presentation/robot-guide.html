@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot guide — de l'accueil au cabinet du médecin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+* { margin:0; box-sizing:border-box; }
+html, body { height:100%; background:#081F22; overflow:hidden; }
+body { font:32px/1.2 'Inter', Arial, sans-serif; }
+#viewport { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
+#stage { position:relative; width:1920px; height:1080px; flex:none; overflow:hidden; transform-origin:center center; box-shadow:0 30px 80px rgba(0,0,0,0.45); }
+#stage > section { position:absolute; left:0; top:0; width:1920px; height:1080px; overflow:hidden; display:none; }
+#stage > section.on, #stage > section.leaving { display:flex; }
+aside { display:none !important; }
+h1, h2, h3, p, li, td, th { overflow-wrap:break-word; }
+.ui { position:fixed; z-index:10; font:600 14px/1 'Inter', Arial, sans-serif; color:#BFD8D5; }
+#bar { left:0; bottom:0; height:4px; background:#5CC4B8; transition:width 0.4s ease; }
+#count { right:18px; bottom:14px; opacity:0.75; }
+#help { left:18px; bottom:14px; opacity:0.55; }
+#notes { left:50%; bottom:28px; transform:translateX(-50%); width:min(1100px, 92vw); max-height:34vh; overflow:auto; background:rgba(8,31,34,0.94); border:1px solid #22595A; border-radius:12px; padding:18px 22px; font:400 18px/1.5 'Inter', Arial, sans-serif; color:#E2F2EF; display:none; }
+#notes.show { display:block; }
+@keyframes in-next { from { transform:translateX(100%); } to { transform:translateX(0); } }
+@keyframes out-next { from { transform:translateX(0); } to { transform:translateX(-100%); } }
+@keyframes in-prev { from { transform:translateX(-100%); } to { transform:translateX(0); } }
+@keyframes out-prev { from { transform:translateX(0); } to { transform:translateX(100%); } }
+@keyframes in-fade { from { opacity:0; } to { opacity:1; } }
+@keyframes out-fade { from { opacity:1; } to { opacity:0; } }
+@media (prefers-reduced-motion: reduce) { #stage *, #stage > section { animation:none !important; } }
+/* ---- deck.css ---- */
+section { padding:128px; background:#F3F8F7; color:#0B2F33; font-family:'Inter', Arial, sans-serif; display:flex; flex-direction:column; }
+section.dark { background:#0B2F33; color:#F3F8F7; }
+section.accent { background:#1F7A7A; color:#F3F8F7; }
+section.footed { padding:128px 128px 160px; }
+
+h1 { font-family:'Space Grotesk', Arial, sans-serif; font-size:120px; line-height:1.02; font-weight:700; margin:0; letter-spacing:-0.02em; }
+h2 { font-family:'Space Grotesk', Arial, sans-serif; font-size:72px; line-height:1.08; font-weight:700; margin:0 0 56px; letter-spacing:-0.01em; }
+h3 { font-family:'Space Grotesk', Arial, sans-serif; font-size:32px; line-height:1.2; font-weight:700; margin:0; color:#0B2F33; }
+p { font-size:32px; line-height:1.4; color:#3E5A5C; margin:0; }
+.eyebrow { font-size:24px; line-height:1.2; letter-spacing:0.14em; text-transform:uppercase; font-weight:600; color:#1F7A7A; margin:0 0 28px; }
+.lead { font-size:44px; line-height:1.3; }
+.small { font-size:24px; line-height:1.45; }
+.dark p, .accent p { color:#BFD8D5; }
+.accent p { color:#E2F2EF; }
+.dark .eyebrow { color:#5CC4B8; }
+.accent .eyebrow { color:#CDEDE8; }
+.dark h2, .dark h1, .accent h1, .accent h2 { color:#F3F8F7; }
+.hl { color:#1F7A7A; }
+.dark .hl { color:#5CC4B8; }
+
+.foot { position:absolute; left:128px; bottom:64px; width:1664px; display:flex; justify-content:space-between; }
+.foot p { font-size:24px; color:#6B8486; }
+.dark .foot p { color:#7FA3A0; }
+
+.cards { display:flex; gap:40px; }
+.card { flex:1; background:#FBFDFC; border:2px solid #D3E4E2; border-radius:20px; padding:48px; display:flex; flex-direction:column; gap:20px; }
+.card .ico { width:72px; height:72px; border-radius:18px; background:#DFF1EE; color:#1F7A7A; display:flex; align-items:center; justify-content:center; }
+.card .say { font-size:24px; line-height:1.45; color:#1F7A7A; font-weight:600; }
+.dark .card { background:#12403F; border-color:#22595A; }
+.dark .card h3 { color:#F3F8F7; }
+.dark .card .ico { background:#1F7A7A; color:#F3F8F7; }
+
+.num { font-family:'Space Grotesk', Arial, sans-serif; font-size:44px; font-weight:700; color:#1F7A7A; line-height:1; }
+
+.timeline { display:flex; gap:0; }
+.tstep { flex:1; display:flex; flex-direction:column; gap:20px; padding:0 28px 0 0; }
+.tstep .dot { width:64px; height:64px; border-radius:32px; background:#1F7A7A; color:#F3F8F7; display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk', Arial, sans-serif; font-size:32px; font-weight:700; }
+.tstep .bar { height:4px; background:#9FD6CF; margin:0 0 8px; }
+.tstep p.small { color:#3E5A5C; }
+
+.split { display:flex; gap:80px; flex:1; }
+.split > div { flex:1; display:flex; flex-direction:column; gap:28px; }
+
+table { border-collapse:collapse; width:100%; }
+th { font-family:'Space Grotesk', Arial, sans-serif; font-size:24px; text-align:left; color:#1F7A7A; text-transform:uppercase; letter-spacing:0.08em; padding:0 24px 16px 0; border-bottom:3px solid #1F7A7A; }
+td { font-size:24px; line-height:1.4; color:#3E5A5C; padding:14px 24px 14px 0; border-bottom:1px solid #D3E4E2; vertical-align:top; }
+td.k { font-weight:600; color:#0B2F33; white-space:nowrap; }
+td.code, .code { font-family:'JetBrains Mono', 'Courier New', monospace; color:#0B2F33; }
+
+.status { display:flex; align-items:center; gap:24px; background:#FBFDFC; border:2px solid #D3E4E2; border-radius:16px; padding:24px 32px; }
+.badge { font-size:24px; font-weight:600; padding:6px 18px; border-radius:10px; white-space:nowrap; }
+.b-wait { background:#FFF1D6; color:#7A4F00; }
+.b-go { background:#DFF1EE; color:#165C5C; }
+.b-fail { background:#FCE4E2; color:#9E2119; }
+
+.box { background:#FBFDFC; border:2px solid #9FD6CF; border-radius:18px; padding:28px; display:flex; flex-direction:column; gap:10px; }
+.box h3 { font-size:28px; }
+.box p { font-size:24px; line-height:1.35; }
+.flow { display:flex; align-items:stretch; gap:12px; }
+.flow .box { flex:1; padding:28px 20px; }
+.arrow { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; width:76px; flex:none; }
+.arrow p { font-size:24px; color:#1F7A7A; font-weight:600; text-align:center; }
+
+.rise { animation:rise 0.6s ease-out both; }
+.d1 { animation-delay:0.15s; }
+.d2 { animation-delay:0.3s; }
+.d3 { animation-delay:0.45s; }
+.d4 { animation-delay:0.6s; }
+.d5 { animation-delay:0.75s; }
+@keyframes rise { from { opacity:0; transform:translateY(28px); } }
+.fadein { animation:fadein 0.8s ease-out both; }
+@keyframes fadein { from { opacity:0; } }
+
+/* ---- Mouvement « vidéo » ---- */
+.st { animation:rise 0.6s ease-out both; animation-delay:calc(var(--i) * 150ms + 100ms); }
+.pop { animation:pop 0.5s ease-out both; animation-delay:calc(var(--i) * 120ms + 150ms); }
+@keyframes pop { from { opacity:0; transform:scale(0.92); } }
+.grow { transform-origin:left center; animation:grow 0.7s ease-out both; animation-delay:calc(var(--i) * 500ms + 300ms); }
+@keyframes grow { from { transform:scaleX(0); } }
+.seq { animation:rise 0.6s ease-out both; animation-delay:calc(var(--i) * 900ms + 400ms); }
+.signal { animation:signal 0.9s ease-out both; animation-delay:calc(var(--i) * 350ms + 700ms); }
+@keyframes signal { from { opacity:0.1; } }
+.appear { animation-name:fadein; animation-duration:0.5s; animation-timing-function:ease-out; animation-fill-mode:both; }
+
+.go-cover { animation:travel 5s ease-in-out 0.6s both; }
+.go-rec { animation:travel 5s linear 0s both; }
+@keyframes travel { from { offset-distance:0%; } to { offset-distance:100%; } }
+.go-lost { animation:lost 9s linear 0.6s both; }
+@keyframes lost { 0% { offset-distance:0%; } 28% { offset-distance:32.4%; } 34% { offset-distance:32.4%; } 58% { offset-distance:63.4%; } 64% { offset-distance:63.4%; } 100% { offset-distance:100%; } }
+.go-back { animation:aller-retour 9s ease-in-out 0.6s both; }
+@keyframes aller-retour { 0% { offset-distance:0%; } 42% { offset-distance:50%; } 56% { offset-distance:50%; } 100% { offset-distance:100%; } }
+.go-detour { animation:detour 8s linear 0.6s both; }
+@keyframes detour { 0% { offset-distance:0%; } 30% { offset-distance:31.5%; } 45% { offset-distance:31.5%; } 100% { offset-distance:100%; } }
+.scan { animation:scan 1.2s ease-in-out 3s both; }
+@keyframes scan { 0% { opacity:0; } 25% { opacity:0.55; } 75% { opacity:0.55; } 100% { opacity:0; } }
+
+.lbl { position:absolute; font-size:24px; line-height:1.2; font-weight:600; color:#3E5A5C; margin:0; }
+.dark .lbl { color:#BFD8D5; }
+.qmark { position:absolute; font-family:'Space Grotesk', Arial, sans-serif; font-size:64px; font-weight:700; color:#B35F12; margin:0; width:60px; text-align:center; }
+.legend { display:flex; align-items:center; gap:14px; }
+.legend .sw { width:44px; height:6px; border-radius:3px; }
+
+</style>
+</head>
+<body>
+<div id="viewport"><div id="stage">
+<section id="cover" class="dark" data-transition="push">
+<svg aria-label="Plan d’un couloir : le robot part de l’accueil et suit le trajet jusqu’au cabinet du médecin" viewBox="0 0 640 640" width="640" height="640" style="position:absolute; left:1150px; top:220px; width:640px; height:640px;" class="fadein d2">
+<rect x="20" y="20" width="600" height="600" rx="36" fill="#12403F"/>
+<path d="M90 540 L90 330 L380 330 L380 130 L540 130" fill="none" stroke="#22595A" stroke-width="64" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M90 540 L90 330 L380 330 L380 130 L540 130" fill="none" stroke="#5CC4B8" stroke-width="6" stroke-dasharray="4 18" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="90" cy="540" r="20" fill="#F3F8F7"/>
+<rect x="510" y="96" width="68" height="68" rx="14" fill="#1F7A7A"/>
+<circle cx="0" cy="0" r="18" fill="#5CC4B8" stroke="#0B2F33" stroke-width="5" class="go-cover" style="offset-path:path('M90 540 L90 330 L380 330 L380 130 L540 130'); offset-rotate:0deg;"/>
+</svg>
+<div style="width:980px; display:flex; flex-direction:column; flex:1; justify-content:center;">
+<p class="eyebrow rise">Projet GL · Hôpital intelligent</p>
+<h1 class="rise d1">Robot guide</h1>
+<p class="lead rise d2" style="margin-top:36px;">De l’accueil jusqu’au cabinet du médecin, <span class="hl">sans se perdre</span>.</p>
+<p class="small rise d3" style="margin-top:56px; color:#F3F8F7; font-weight:600;">Iheb Guedri · Aya Ouesleti · Oumayma Messaoudi</p>
+<p class="small rise d3" style="margin-top:8px;">Année universitaire 2026 – 2027</p>
+</div>
+<p class="lbl appear d3" style="left:1180px; top:800px; width:120px; text-align:center;">Accueil</p>
+<p class="lbl appear d3" style="left:1630px; top:404px; width:140px; text-align:center;">Cabinet</p>
+<aside>Bonjour. Aujourd’hui on présente la partie robot de notre projet d’hôpital intelligent : un robot qui accompagne le patient de l’accueil jusqu’au cabinet de son médecin. Le point qui se déplace sur le plan, c’est exactement ce que fait le robot.</aside>
+</section>
+
+<section id="probleme" class="footed" data-transition="push">
+<svg aria-label="Un patient erre dans les couloirs, se trompe deux fois de chemin avant de trouver le cabinet" viewBox="0 0 600 500" width="720" height="600" style="position:absolute; left:1072px; top:250px; width:720px; height:600px;" class="fadein d1">
+<path d="M40 420 L40 260 L520 260 M200 260 L200 120 M360 260 L360 400 M520 260 L520 80" fill="none" stroke="#DCEAE8" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M40 420 L40 260 L200 260 L200 120 L200 260 L360 260 L360 400 L360 260 L520 260 L520 80" fill="none" stroke="#9FD6CF" stroke-width="5" stroke-dasharray="3 14" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="40" cy="420" r="14" fill="#0B2F33"/>
+<rect x="492" y="52" width="56" height="56" rx="12" fill="#1F7A7A"/>
+<circle cx="0" cy="0" r="16" fill="#B35F12" stroke="#F3F8F7" stroke-width="4" class="go-lost" style="offset-path:path('M40 420 L40 260 L200 260 L200 120 L200 260 L360 260 L360 400 L360 260 L520 260 L520 80'); offset-rotate:0deg;"/>
+</svg>
+<p class="eyebrow rise">Le problème</p>
+<div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:48px; width:880px;">
+<h1 class="rise d1" style="font-size:80px; line-height:1.08;">«&#160;Le cabinet du docteur, c’est par&#160;où&#160;?&#160;»</h1>
+<p class="lead rise d2">Le patient a un rendez-vous, il arrive à l’heure… et ne sait pas <span class="hl">où aller</span>. Il demande, il cherche, il se trompe de couloir.</p>
+</div>
+<p class="qmark appear" style="left:1282px; top:270px; animation-delay:3.1s;">?</p>
+<p class="qmark appear" style="left:1548px; top:690px; animation-delay:5.8s;">?</p>
+<p class="lbl appear d2" style="left:1080px; top:790px; width:160px;">Accueil</p>
+<p class="lbl appear d2" style="left:1580px; top:250px; width:200px; text-align:right;">Cabinet</p>
+<div class="foot"><p>Robot guide</p><p>2</p></div>
+<aside>Tout part d’une scène que tout le monde a vécue : on arrive à l’hôpital pour un rendez-vous, on a l’heure, le nom du médecin, mais pas le chemin. Regardez le point orange : c’est le patient. Il prend un couloir, cul-de-sac. Un autre, mauvais chemin. Il finit par trouver, mais en retard et stressé.</aside>
+</section>
+
+<section id="consequences" class="footed" data-transition="push">
+<p class="eyebrow st" style="--i:0;">Les conséquences</p>
+<h2 class="st" style="--i:1;">Un parcours difficile dès l’entrée</h2>
+<div class="cards" style="flex:1;">
+<div class="card pop" style="--i:3;">
+<div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:40px; height:40px; color:#1F7A7A;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></div>
+<h3>Patients désorientés</h3>
+<p>Souvent stressés, fragiles ou âgés, ils se perdent dans les couloirs.</p>
+</div>
+<div class="card pop" style="--i:6;">
+<div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:40px; height:40px; color:#1F7A7A;"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+<h3>Personnel mobilisé</h3>
+<p>L’accueil doit accompagner les patients, au détriment de ses autres tâches.</p>
+</div>
+<div class="card pop" style="--i:9;">
+<div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:40px; height:40px; color:#1F7A7A;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div>
+<h3>Retards de consultation</h3>
+<p>Déplacements inutiles, rendez-vous décalés, planning des médecins désorganisé.</p>
+</div>
+</div>
+<div class="foot"><p>Robot guide</p><p>3</p></div>
+<aside>Ce petit problème a trois conséquences : le patient stresse, le personnel d’accueil passe son temps à accompagner les gens, et les consultations prennent du retard.</aside>
+</section>
+
+<section id="question" class="accent" data-transition="fade">
+<p class="eyebrow">Problématique</p>
+<div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:48px;">
+<h2 class="rise" style="font-size:80px; margin:0; width:1560px;">Comment amener chaque patient de l’accueil jusqu’au cabinet de son médecin, au bon moment, sans mobiliser le personnel ?</h2>
+<p class="lead rise d2">Simple à demander · sûr dans les couloirs · facile à faire évoluer</p>
+</div>
+<aside>D’où notre question : comment guider automatiquement chaque patient vers le bon cabinet, au moment de son rendez-vous, sans qu’un membre du personnel ait à se déplacer ? Avec trois exigences : que ce soit simple pour le patient, sûr dans les couloirs, et facile à faire évoluer.</aside>
+</section>
+
+<section id="idee" class="footed" data-transition="push">
+<p class="eyebrow st" style="--i:0;">Notre solution</p>
+<h2 class="st" style="--i:1;">Le patient demande, le robot l’accompagne</h2>
+<div class="cards">
+<div class="card pop" style="--i:3;">
+<div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:40px; height:40px; color:#1F7A7A;"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+<h3>Un bouton</h3>
+<p>« Me guider vers le cabinet », dans l’espace patient, dès que son rendez-vous approche.</p>
+</div>
+<div class="card pop" style="--i:6;">
+<div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:40px; height:40px; color:#1F7A7A;"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+<h3>Le chat</h3>
+<p>Il écrit « guide-moi ». Après une réservation imminente, l’assistant propose lui-même le robot.</p>
+</div>
+<div class="card pop" style="--i:9;">
+<div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:40px; height:40px; color:#1F7A7A;"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></div>
+<h3>La voix</h3>
+<p>En derja, en français ou en anglais.</p>
+<p class="say st" style="--i:12;">« wassalni lel tbib »</p>
+<p class="say st" style="--i:14;">« accompagnez-moi »</p>
+<p class="say st" style="--i:16;">« take me to the doctor »</p>
+</div>
+</div>
+<p class="small st" style="--i:18; margin-top:40px;">Seul un patient connecté, avec un rendez-vous <b>maintenant</b> (de 60 min avant jusqu’à la fin du créneau), peut appeler le robot.</p>
+<div class="foot"><p>Robot guide</p><p>5</p></div>
+<aside>Notre réponse : le patient demande, le robot l’accompagne. Il y a trois façons de demander : un bouton dans l’espace patient, le chat où il suffit d’écrire « guide-moi », et l’appel vocal, où il peut parler en derja, en français ou en anglais. Le robot n’est disponible que pour un patient connecté qui a un rendez-vous maintenant.</aside>
+</section>
+
+<section id="parcours" class="footed" data-transition="push">
+<p class="eyebrow st" style="--i:0;">Le parcours</p>
+<h2 class="st" style="--i:1;">Un guidage, de la demande au retour</h2>
+<div class="timeline" style="flex:1; align-items:flex-start; margin-top:24px;">
+<div class="tstep"><div class="dot pop" style="--i:2;">1</div><div class="bar grow" style="--i:0;"></div><h3 class="st" style="--i:3;">Demande</h3><p class="small st" style="--i:4;">Le service IA vérifie le rendez-vous « maintenant » et trouve la salle du médecin.</p></div>
+<div class="tstep"><div class="dot pop" style="--i:6;">2</div><div class="bar grow" style="--i:1;"></div><h3 class="st" style="--i:7;">Départ</h3><p class="small st" style="--i:8;">Le robot, à l’accueil, reçoit le trajet de cette salle et part.</p></div>
+<div class="tstep"><div class="dot pop" style="--i:10;">3</div><div class="bar grow" style="--i:2;"></div><h3 class="st" style="--i:11;">Guidage</h3><p class="small st" style="--i:12;">Le patient le suit ; la page affiche « En route ».</p></div>
+<div class="tstep"><div class="dot pop" style="--i:14;">4</div><div class="bar grow" style="--i:3;"></div><h3 class="st" style="--i:15;">Arrivée</h3><p class="small st" style="--i:16;">Devant le cabinet, le robot attend 10 s : « Arrivé ».</p></div>
+<div class="tstep"><div class="dot pop" style="--i:18;">5</div><div class="bar grow" style="--i:4;"></div><h3 class="st" style="--i:19;">Retour</h3><p class="small st" style="--i:20;">Il revient seul à l’accueil, puis prend le patient suivant.</p></div>
+</div>
+<div class="foot"><p>Robot guide</p><p>6</p></div>
+<aside>Voici le parcours complet. La demande arrive au service IA, qui vérifie que le patient a bien un rendez-vous maintenant et retrouve la salle de son médecin. Le robot part de l’accueil avec le trajet de cette salle, le patient le suit, le robot attend dix secondes devant le cabinet, puis revient tout seul à l’accueil pour le patient suivant.</aside>
+</section>
+
+<section id="bientot" class="footed" data-transition="push">
+<p class="eyebrow st" style="--i:0;">Un seul robot, plusieurs patients</p>
+<h2 class="st" style="--i:1;">Le robot est occupé ? « Il arrive bientôt »</h2>
+<div class="split">
+<div class="st" style="--i:2;">
+<p>Les demandes forment une <b>file d’attente</b>. Si le robot accompagne déjà quelqu’un, le patient voit combien de personnes passent avant lui.</p>
+<p>Il peut annuler tant que le robot n’est pas parti. Le suivi se met à jour toutes les 2 secondes.</p>
+</div>
+<div style="gap:20px;">
+<div class="status seq" style="--i:0;"><span class="badge b-wait">Arrive bientôt</span><p class="small">Le robot accompagne un autre patient (1 avant vous).</p></div>
+<div class="status seq" style="--i:1;"><span class="badge b-go">En route</span><p class="small">Suivez le robot jusqu’au cabinet.</p></div>
+<div class="status seq" style="--i:2;"><span class="badge b-go">Arrivé</span><p class="small">Vous êtes devant le cabinet du médecin.</p></div>
+<div class="status seq" style="--i:3;"><span class="badge b-fail">Interrompu</span><p class="small">Robot bloqué : l’accueil est prévenu.</p></div>
+</div>
+</div>
+<div class="foot"><p>Robot guide</p><p>7</p></div>
+<aside>Il n’y a qu’un robot. Si un autre patient le demande pendant un guidage, sa demande attend dans une file, et il voit « Arrive bientôt » avec le nombre de patients avant lui. Les états apparaissent ici dans l’ordre où le patient les voit sur sa page : en attente, en route, arrivé — ou interrompu si le robot est bloqué.</aside>
+</section>
+
+<section id="demo" class="dark" data-transition="fade">
+<p class="eyebrow">Démo</p>
+<div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:64px;">
+<h1 class="rise">Voyons-le en vrai</h1>
+<div class="timeline rise d2" style="width:1600px;">
+<div class="tstep"><p class="num" style="color:#5CC4B8;">1</p><p>Connexion du patient avec sa CIN</p></div>
+<div class="tstep"><p class="num" style="color:#5CC4B8;">2</p><p>« Me guider » ou « wassalni lel tbib »</p></div>
+<div class="tstep"><p class="num" style="color:#5CC4B8;">3</p><p>Le robot quitte l’accueil</p></div>
+<div class="tstep"><p class="num" style="color:#5CC4B8;">4</p><p>Arrivée, puis retour automatique</p></div>
+</div>
+</div>
+<aside>Place à la démo. On se connecte comme patient avec sa CIN, on demande le robot, par le bouton ou à la voix en derja, et on regarde le robot partir de l’accueil, arriver devant le cabinet, puis revenir tout seul. Pendant ce temps, la page du patient affiche chaque état.</aside>
+</section>
+
+<section id="principe" class="footed" data-transition="push">
+<p class="eyebrow">Comment le robot navigue</p>
+<h2>Enregistrer une fois, rejouer à chaque patient</h2>
+<div class="cards" style="flex:1;">
+<div class="card pop" style="--i:2;">
+<p class="num">01</p>
+<h3>Enregistrer</h3>
+<p>L’administrateur conduit le robot à la télécommande, de l’accueil jusqu’au cabinet. Chaque mouvement devient une étape, envoyée au serveur.</p>
+</div>
+<div class="card pop" style="--i:5;">
+<p class="num">02</p>
+<h3>Rejouer</h3>
+<p>Pour chaque patient, le serveur renvoie le trajet ; le robot le rejoue étape par étape, en gardant son cap au gyroscope.</p>
+</div>
+<div class="card pop" style="--i:8;">
+<p class="num">03</p>
+<h3>Revenir</h3>
+<p>Arrivé, il calcule le chemin inverse et revient à l’accueil, prêt pour le patient suivant.</p>
+</div>
+</div>
+<p class="small rise d4" style="margin-top:40px;">Un trajet par salle, enregistré une seule fois. Le robot ne connaît pas le plan : il rejoue ce qu’on lui a appris.</p>
+<div class="foot"><p>Robot guide</p><p>9</p></div>
+<aside>Comment le robot trouve-t-il son chemin ? Il n’a pas de carte. On lui apprend chaque trajet une seule fois : l’administrateur le conduit à la télécommande de l’accueil jusqu’au cabinet, et chaque mouvement est enregistré. Ensuite, pour chaque patient, le robot rejoue ce trajet, puis revient en l’inversant.</aside>
+</section>
+
+<section id="enregistrer" class="footed" data-transition="push">
+<p class="eyebrow st" style="--i:0;">Phase 1 · Enregistrement</p>
+<h2 class="st" style="--i:1;">Un trajet, c’est une liste d’étapes</h2>
+<div class="split">
+<div style="flex:1.15;" class="st">
+<table>
+<tr><th>N°</th><th>Type</th><th>Valeur</th><th>Signification</th></tr>
+<tr><td class="k">1</td><td class="code">1</td><td class="code">3000</td><td>Avancer de 3 m dans le couloir</td></tr>
+<tr><td class="k">2</td><td class="code">3</td><td class="code">-900</td><td>Tourner de 90° à droite</td></tr>
+<tr><td class="k">3</td><td class="code">1</td><td class="code">5000</td><td>Avancer de 5 m</td></tr>
+<tr><td class="k">4</td><td class="code">3</td><td class="code">300</td><td>Tourner de 30° à gauche</td></tr>
+<tr><td class="k">5</td><td class="code">1</td><td class="code">1500</td><td>Avancer jusqu’à la porte</td></tr>
+</table>
+<p class="small">Type 1 = avancer (mm) · 3 = tourner (dixièmes de degré, + = gauche). Exemple de trajet, stocké sur le serveur :</p>
+<p class="small code">[[1,3000],[3,-900],[1,5000],[3,300],[1,1500]]</p>
+</div>
+<div style="flex:0.85; align-items:center;">
+<div style="position:relative; width:520px; height:560px;">
+<svg aria-label="Le trajet se dessine étape par étape pendant que le robot avance : 3 m tout droit, virage à droite, 5 m, léger virage à gauche, 1,5 m" viewBox="0 0 520 560" width="520" height="560" style="position:absolute; left:0; top:0; width:520px; height:560px;">
+<rect x="0" y="0" width="520" height="560" rx="28" fill="#E6F1EF"/>
+<path d="M60 500 L60 320 L360 320 L438 275" fill="none" stroke="#C9DEDB" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M60 500 L60 320 L360 320 L438 275" fill="none" stroke="#1F7A7A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="570" stroke-dashoffset="0"><animate attributeName="stroke-dashoffset" from="570" to="0" dur="5s" begin="0s"/></path>
+<circle cx="60" cy="500" r="12" fill="#0B2F33"/>
+<circle cx="0" cy="0" r="16" fill="#1F7A7A" stroke="#F3F8F7" stroke-width="4" class="go-rec" style="offset-path:path('M60 500 L60 320 L360 320 L438 275'); offset-rotate:0deg;"/>
+</svg>
+<p class="lbl appear" style="left:84px; top:392px; width:40px; height:40px; border-radius:20px; background:#1F7A7A; color:#F3F8F7; text-align:center; line-height:40px; animation-delay:0.8s;">1</p>
+<p class="lbl appear" style="left:8px; top:262px; width:40px; height:40px; border-radius:20px; background:#1F7A7A; color:#F3F8F7; text-align:center; line-height:40px; animation-delay:1.6s;">2</p>
+<p class="lbl appear" style="left:190px; top:262px; width:40px; height:40px; border-radius:20px; background:#1F7A7A; color:#F3F8F7; text-align:center; line-height:40px; animation-delay:2.9s;">3</p>
+<p class="lbl appear" style="left:340px; top:346px; width:40px; height:40px; border-radius:20px; background:#1F7A7A; color:#F3F8F7; text-align:center; line-height:40px; animation-delay:4.2s;">4</p>
+<p class="lbl appear" style="left:374px; top:226px; width:40px; height:40px; border-radius:20px; background:#1F7A7A; color:#F3F8F7; text-align:center; line-height:40px; animation-delay:4.6s;">5</p>
+<p class="lbl" style="left:24px; top:516px; width:140px;">Accueil</p>
+<p class="lbl appear" style="left:380px; top:160px; width:120px; animation-delay:5s;">Cabinet</p>
+</div>
+</div>
+</div>
+<div class="foot"><p>Robot guide</p><p>10</p></div>
+<aside>Concrètement, un trajet est une simple liste d’étapes : un type et une valeur. Pendant que l’administrateur conduit le robot, chaque étape s’ajoute, comme le trajet qui se dessine à droite. Type 1, avancer, en millimètres ; type 3, tourner, en dixièmes de degré, positif vers la gauche. Le trajet est stocké sur le serveur, pas dans l’Arduino. Les valeurs sont un exemple.</aside>
+</section>
+
+<section id="retour" class="footed" data-transition="push">
+<p class="eyebrow st" style="--i:0;">Phase 3 · Retour</p>
+<h2 class="st" style="--i:1;">Revenir, c’est rejouer le trajet à l’envers</h2>
+<div class="split">
+<div style="flex:1;" class="st">
+<table>
+<tr><th>Aller</th><th>Retour</th></tr>
+<tr><td class="code">—</td><td class="code">3, 1800 · demi-tour</td></tr>
+<tr><td class="code">1, 3000</td><td class="code">1, 1500</td></tr>
+<tr><td class="code">3, -900</td><td class="code">3, -300</td></tr>
+<tr><td class="code">1, 5000</td><td class="code">1, 5000</td></tr>
+<tr><td class="code">3, 300</td><td class="code">3, 900</td></tr>
+<tr><td class="code">1, 1500</td><td class="code">1, 3000</td></tr>
+<tr><td class="code">—</td><td class="code">3, 1800 · demi-tour</td></tr>
+</table>
+<p class="small">Ordre inversé, virages inversés (gauche ↔ droite), un demi-tour à chaque bout.</p>
+</div>
+<div style="flex:1; align-items:center;">
+<div style="position:relative; width:520px; height:560px;">
+<svg aria-label="Le robot va de l’accueil au cabinet, attend, fait demi-tour et revient par le même chemin" viewBox="0 0 520 560" width="520" height="560" style="position:absolute; left:0; top:0; width:520px; height:560px;">
+<rect x="0" y="0" width="520" height="560" rx="28" fill="#E6F1EF"/>
+<path d="M60 500 L60 320 L360 320 L438 275" fill="none" stroke="#9FD6CF" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M438 275 L360 320 L60 320 L60 500" fill="none" stroke="#B35F12" stroke-width="5" stroke-dasharray="10 12" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="60" cy="500" r="12" fill="#0B2F33"/>
+<rect x="420" y="240" width="40" height="40" rx="10" fill="#1F7A7A"/>
+<circle cx="0" cy="0" r="16" fill="#1F7A7A" stroke="#F3F8F7" stroke-width="4" class="go-back" style="offset-path:path('M60 500 L60 320 L360 320 L438 275 L360 320 L60 320 L60 500'); offset-rotate:0deg;"/>
+</svg>
+<div class="legend" style="position:absolute; left:28px; top:28px;"><div class="sw" style="background:#9FD6CF;"></div><p class="small">Aller</p></div>
+<div class="legend" style="position:absolute; left:28px; top:72px;"><div class="sw" style="background:#B35F12;"></div><p class="small">Retour</p></div>
+<p class="lbl appear" style="left:300px; top:180px; width:200px; text-align:right; animation-delay:4.4s;">Attente 10 s</p>
+<p class="lbl appear" style="left:96px; top:486px; width:220px; animation-delay:9.4s;">Prêt : patient suivant</p>
+</div>
+</div>
+</div>
+<div class="foot"><p>Robot guide</p><p>11</p></div>
+<aside>Pour revenir, le serveur n’a pas besoin d’un deuxième enregistrement : il calcule le retour à partir de l’aller. Regardez le robot : il arrive, attend dix secondes devant le cabinet, fait demi-tour et rejoue les étapes dans l’ordre inverse, virages inversés, puis refait un demi-tour à l’accueil pour être orienté comme au départ.</aside>
+</section>
+
+<section id="securite" class="footed" data-transition="fade">
+<p class="eyebrow st" style="--i:0;">Phase 2 · Sécurité</p>
+<h2 class="st" style="--i:1; margin-bottom:40px;">Un couloir n’est jamais vide</h2>
+<div style="position:relative; width:1664px; height:280px;">
+<svg aria-label="Le robot suit son trajet, s’arrête devant un obstacle, regarde autour de lui, le contourne puis rejoint son trajet" viewBox="0 0 1664 280" width="1664" height="280" style="position:absolute; left:0; top:0; width:1664px; height:280px;">
+<rect x="0" y="0" width="1664" height="280" rx="28" fill="#E6F1EF"/>
+<path d="M60 180 L1600 180" fill="none" stroke="#9FD6CF" stroke-width="6" stroke-dasharray="4 14" stroke-linecap="round"/>
+<path d="M620 180 L620 60 L980 60 L980 180" fill="none" stroke="#1F7A7A" stroke-width="4" stroke-dasharray="10 10" stroke-linejoin="round" opacity="0.6"/>
+<rect x="740" y="130" width="120" height="100" rx="14" fill="#B35F12"/>
+<path d="M640 180 L760 110 L760 250 Z" fill="#5CC4B8" class="scan" opacity="0"/>
+<circle cx="60" cy="180" r="10" fill="#0B2F33"/>
+<circle cx="0" cy="0" r="18" fill="#1F7A7A" stroke="#F3F8F7" stroke-width="4" class="go-detour" style="offset-path:path('M60 180 L620 180 L620 60 L980 60 L980 180 L1600 180'); offset-rotate:0deg;"/>
+</svg>
+<p class="lbl" style="left:740px; top:166px; width:120px; text-align:center; color:#FBFDFC;">Obstacle</p>
+<p class="lbl" style="left:80px; top:206px; width:300px;">Trajet enregistré</p>
+<p class="lbl appear" style="left:300px; top:206px; width:300px; text-align:right; animation-delay:3s;">&lt; 25 cm : arrêt et scan</p>
+<p class="lbl appear" style="left:660px; top:16px; width:300px; text-align:center; animation-delay:4.2s;">Contournement</p>
+<p class="lbl appear" style="left:1010px; top:206px; width:400px; animation-delay:6s;">Retour sur le trajet</p>
+</div>
+<div class="cards" style="margin-top:40px;">
+<div class="card pop" style="--i:2; padding:32px;">
+<h3>Garder le cap</h3>
+<p class="small">Le gyroscope MPU6050 corrige la ligne droite et termine chaque virage à ±2,5° près.</p>
+</div>
+<div class="card pop" style="--i:4; padding:32px;">
+<h3>Contourner</h3>
+<p class="small">Le servo tourne le capteur à gauche et à droite ; le robot passe du côté libre (1,5 m maximum).</p>
+</div>
+<div class="card pop" style="--i:6; padding:32px;">
+<h3>S’arrêter</h3>
+<p class="small">Bloqué des deux côtés ou STOP : le guidage passe en échec, l’administrateur est prévenu.</p>
+</div>
+</div>
+<div class="foot"><p>Robot guide</p><p>12</p></div>
+<aside>Pendant le guidage, le couloir n’est jamais vide. Regardez : le robot suit son trajet, voit un obstacle à moins de 25 cm, s’arrête, tourne son capteur à gauche et à droite, contourne l’obstacle et revient exactement sur sa ligne. Le gyroscope le garde droit. S’il est bloqué des deux côtés, il s’arrête, le guidage passe en échec et l’administrateur le ramène. Tout cela est décidé sur le robot, sans attendre le réseau.</aside>
+</section>
+
+<section id="architecture" class="footed" data-transition="push">
+<p class="eyebrow">Architecture</p>
+<h2>De la demande du patient aux moteurs</h2>
+<div class="flow" style="margin-top:16px;">
+<div class="box pop" style="--i:0;"><h3>Patient</h3><p>Web : bouton, chat, voix</p></div>
+<div class="arrow signal" style="--i:0;"><svg viewBox="0 0 56 28" width="56" height="28" style="width:56px; height:28px;" aria-hidden="true"><path d="M0 9 H34 V0 L56 14 L34 28 V19 H0 Z" fill="#1F7A7A"/></svg><p>HTTP</p></div>
+<div class="box pop" style="--i:3;"><h3>Service IA</h3><p>FastAPI : vérifie le RDV</p></div>
+<div class="arrow signal" style="--i:1;"><svg viewBox="0 0 56 28" width="56" height="28" style="width:56px; height:28px;" aria-hidden="true"><path d="M0 9 H34 V0 L56 14 L34 28 V19 H0 Z" fill="#1F7A7A"/></svg><p>HTTP</p></div>
+<div class="box pop" style="--i:6;"><h3>Serveur robot</h3><p>Raspberry Pi : Flask, SQLite, file d’attente</p></div>
+<div class="arrow signal" style="--i:2;"><svg viewBox="0 0 56 28" width="56" height="28" style="width:56px; height:28px;" aria-hidden="true"><path d="M0 9 H34 V0 L56 14 L34 28 V19 H0 Z" fill="#1F7A7A"/></svg><p>MQTT</p></div>
+<div class="box pop" style="--i:9;"><h3>ESP32-CAM</h3><p>Pont Wi-Fi ⇄ série</p></div>
+<div class="arrow signal" style="--i:3;"><svg viewBox="0 0 56 28" width="56" height="28" style="width:56px; height:28px;" aria-hidden="true"><path d="M0 9 H34 V0 L56 14 L34 28 V19 H0 Z" fill="#1F7A7A"/></svg><p>Série</p></div>
+<div class="box pop" style="--i:12;"><h3>Arduino UNO</h3><p>Moteurs, gyroscope, ultrason</p></div>
+</div>
+<div style="flex:1;"></div>
+<div class="cards st" style="--i:12;">
+<div class="card" style="padding:36px;"><h3>Administrateur</h3><p class="small">Espace admin → Spring Boot (rôle ADMIN) → serveur du robot, avec la clé X-Robot-Key.</p></div>
+<div class="card" style="padding:36px;"><h3>Broker MQTT</h3><p class="small">Mosquitto tourne sur le Raspberry Pi 4 : le robot et le serveur s’y abonnent.</p></div>
+<div class="card" style="padding:36px;"><h3>Le serveur décide</h3><p class="small">Trajets, file d’attente et retour sont gérés côté serveur ; l’Arduino exécute les étapes.</p></div>
+</div>
+<div class="foot"><p>Robot guide</p><p>13</p></div>
+<aside>Voici le chemin d’une demande. Le patient passe par l’application web ; le service IA vérifie son rendez-vous et appelle le serveur du robot sur le Raspberry Pi. Ce serveur gère la file d’attente et envoie le trajet en MQTT. L’ESP32-CAM fait le pont entre le Wi-Fi et la liaison série de l’Arduino, qui pilote les moteurs. L’administrateur, lui, passe par Spring Boot.</aside>
+</section>
+
+<section id="materiel" class="footed" data-transition="push">
+<p class="eyebrow">Matériel</p>
+<h2>Un robot à petit budget, à base de kit</h2>
+<table class="rise d1">
+<tr><th>Composant</th><th>Rôle</th></tr>
+<tr><td class="k">Kit Keyes 4WD + shield L298P</td><td>Châssis, 4 moteurs DC, rotation sur place (gauche / droite)</td></tr>
+<tr><td class="k">Arduino UNO</td><td>Exécute les étapes, lit les capteurs, décide des arrêts</td></tr>
+<tr><td class="k">Gyroscope MPU6050</td><td>Mesure l’angle : lignes droites et virages précis</td></tr>
+<tr><td class="k">Ultrason HC-SR04 sur servo</td><td>Distance devant, à gauche et à droite : détection et contournement</td></tr>
+<tr><td class="k">Télécommande IR</td><td>Conduite pendant l’enregistrement, arrêt d’urgence</td></tr>
+<tr><td class="k">ESP32-CAM</td><td>Pont Wi-Fi ⇄ série entre l’Arduino et le broker MQTT</td></tr>
+<tr><td class="k">Raspberry Pi 4</td><td>Broker Mosquitto, serveur Flask, base SQLite des trajets</td></tr>
+</table>
+<div class="foot"><p>Robot guide</p><p>14</p></div>
+<aside>Côté matériel, on part d’un kit Keyes 4WD avec un Arduino UNO. On a ajouté un gyroscope MPU6050 pour la précision des virages, un capteur ultrason sur un servo pour voir devant et sur les côtés, et une ESP32-CAM qui donne le Wi-Fi au robot. Le Raspberry Pi 4 héberge le broker MQTT et le serveur des trajets.</aside>
+</section>
+
+<section id="admin" class="footed" data-transition="push">
+<p class="eyebrow">Espace administrateur</p>
+<h2>Seul l’administrateur pilote le robot</h2>
+<div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:32px;">
+<div class="card pop" style="--i:2; padding:36px;"><h3>Enregistrer un trajet</h3><p class="small">Nom de la salle, puis conduite à la télécommande ; les étapes s’affichent en direct.</p></div>
+<div class="card pop" style="--i:4; padding:36px;"><h3>Tester Aller / Retour</h3><p class="small">Vérifier un trajet avant de l’ouvrir aux patients.</p></div>
+<div class="card pop" style="--i:6; padding:36px;"><h3>Renommer, supprimer</h3><p class="small">Garder la liste des salles à jour.</p></div>
+<div class="card pop" style="--i:8; padding:36px;"><h3>Lier une salle à un médecin</h3><p class="small">Le guidage sait ainsi où emmener chaque patient.</p></div>
+<div class="card pop" style="--i:10; padding:36px;"><h3>STOP et suivi</h3><p class="small">État du robot en direct, file des guidages, arrêt immédiat.</p></div>
+<div class="card pop" style="--i:12; padding:36px; background:#DFF1EE; border-color:#9FD6CF;"><h3>Protégé par clé</h3><p class="small">Le serveur du robot exige la clé X-Robot-Key : personne d’autre ne peut le commander.</p></div>
+</div>
+<div class="foot"><p>Robot guide</p><p>15</p></div>
+<aside>Toute la gestion du robot est réservée au compte administrateur, dans le menu « Robot guide » de l’application. C’est là qu’on enregistre les trajets, qu’on les teste, qu’on les renomme ou les supprime, et qu’on lie chaque salle à un médecin. Le serveur du robot n’accepte que les requêtes qui portent la clé secrète.</aside>
+</section>
+
+<section id="mqtt" class="footed" data-transition="fade">
+<p class="eyebrow">Communication</p>
+<h2>Robot et serveur parlent en MQTT</h2>
+<div class="split">
+<div style="flex:1.4;">
+<table class="rise d1">
+<tr><th>Topic</th><th>Sens</th><th>Contenu</th></tr>
+<tr><td class="code">hospital/robot1/cmd</td><td>Serveur → robot</td><td>REC_START, REPLAY, STOP, ADD:type,valeur…</td></tr>
+<tr><td class="code">hospital/robot1/status</td><td>Robot → serveur</td><td>RECORDING, REPLAY 2/5, ARRIVED, BLOCKED…</td></tr>
+<tr><td class="code">hospital/robot1/step</td><td>Robot → serveur</td><td>Chaque étape enregistrée</td></tr>
+<tr><td class="code">hospital/robot1/path</td><td>Robot → serveur</td><td>Le trajet complet en JSON</td></tr>
+<tr><td class="code">hospital/robot1/online</td><td>Robot → serveur</td><td>online / offline</td></tr>
+</table>
+</div>
+<div style="flex:0.6;">
+<div class="box rise d2"><h3>Léger</h3><p>Des messages très courts, adaptés à une ESP32.</p></div>
+<div class="box rise d3"><h3>Temps réel</h3><p>Le serveur suit chaque état et passe au patient suivant dès « ARRIVED ».</p></div>
+<div class="box rise d4"><h3>Évolutif</h3><p>Ajouter un écran ou un robot, c’est s’abonner à un topic.</p></div>
+</div>
+</div>
+<div class="foot"><p>Robot guide</p><p>16</p></div>
+<aside>Le robot et le serveur communiquent par MQTT sur cinq topics. Le serveur envoie des commandes ; le robot renvoie son état, les étapes enregistrées, le trajet complet et sa présence. C’est l’état ARRIVED qui déclenche l’attente puis le retour automatique.</aside>
+</section>
+
+<section id="limites" class="footed" data-transition="push">
+<p class="eyebrow">Regard critique</p>
+<h2>Limites et perspectives</h2>
+<div class="split">
+<div class="rise d1">
+<h3>Limites actuelles</h3>
+<ul style="margin:0; padding-left:36px; display:flex; flex-direction:column; gap:20px;">
+<li><p>Distance estimée par le temps : sans encodeurs, les roues glissent et le trajet dérive.</p></li>
+<li><p>Le robot doit partir de l’accueil, orienté comme à l’enregistrement.</p></li>
+<li><p>Un seul robot : les patients attendent leur tour.</p></li>
+<li><p>Wi-Fi nécessaire partout ; pas d’escaliers ni d’ascenseur.</p></li>
+</ul>
+</div>
+<div class="rise d2">
+<h3 class="hl">Perspectives</h3>
+<ul style="margin:0; padding-left:36px; display:flex; flex-direction:column; gap:20px;">
+<li><p>Encodeurs de roues pour mesurer la distance réelle.</p></li>
+<li><p>Balises QR ou RFID aux portes pour recaler la position.</p></li>
+<li><p>Plusieurs robots gérés par la même file d’attente.</p></li>
+<li><p>Écran et voix sur le robot ; MQTT avec authentification.</p></li>
+</ul>
+</div>
+</div>
+<div class="foot"><p>Robot guide</p><p>17</p></div>
+<aside>Le robot a des limites. Il estime les distances par le temps, donc il dérive sur les longs trajets. Il doit toujours partir de l’accueil, dans la même orientation. Et il est seul. Les pistes : des encodeurs, des balises aux portes pour se recaler, plusieurs robots, et une communication MQTT sécurisée pour un vrai hôpital.</aside>
+</section>
+
+<section id="merci" class="dark">
+<div style="flex:1; display:flex; flex-direction:column; justify-content:center; gap:40px;">
+<h1 class="rise">Merci</h1>
+<p class="lead rise d1">Des questions ? Le robot peut aussi vous accompagner à la sortie.</p>
+<p class="small rise d2" style="margin-top:40px;">Iheb Guedri · Aya Ouesleti · Oumayma Messaoudi</p>
+</div>
+<aside>Merci pour votre attention. Nous sommes prêts pour vos questions, et pour refaire la démo si vous voulez.</aside>
+</section>
+
+</div></div>
+<div id="bar" class="ui"></div>
+<div id="count" class="ui"></div>
+<div id="help" class="ui">← → naviguer · F plein écran · N notes</div>
+<div id="notes" class="ui"></div>
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var slides = Array.prototype.slice.call(stage.children);
+  var cur = -1, busy = false;
+  function fit() {
+    var s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    stage.style.transform = 'scale(' + s + ')';
+  }
+  function notes() {
+    var a = slides[cur].querySelector('aside');
+    document.getElementById('notes').textContent = a ? a.textContent : '';
+  }
+  function show(n, dir) {
+    if (n < 0 || n >= slides.length || n === cur || busy) return;
+    var old = cur >= 0 ? slides[cur] : null;
+    var kind = old ? (old.getAttribute('data-transition') || 'fade') : 'none';
+    if (dir < 0 && slides[n].getAttribute('data-transition')) kind = slides[n].getAttribute('data-transition');
+    // clone = les animations et les robots repartent de zéro à chaque arrivée
+    var fresh = slides[n].cloneNode(true);
+    slides[n].replaceWith(fresh); slides[n] = fresh;
+    fresh.classList.add('on');
+    if (old && kind !== 'none') {
+      busy = true;
+      var a = kind === 'push' ? (dir > 0 ? 'next' : 'prev') : 'fade';
+      old.classList.add('leaving'); old.classList.remove('on');
+      fresh.style.animation = 'in-' + a + ' 0.55s cubic-bezier(.4,0,.2,1) both';
+      old.style.animation = 'out-' + a + ' 0.55s cubic-bezier(.4,0,.2,1) both';
+      setTimeout(function () {
+        old.classList.remove('leaving'); old.style.animation = ''; fresh.style.animation = ''; busy = false;
+      }, 580);
+    } else if (old) { old.classList.remove('on'); }
+    cur = n;
+    document.getElementById('bar').style.width = ((n + 1) / slides.length * 100) + '%';
+    document.getElementById('count').textContent = (n + 1) + ' / ' + slides.length;
+    notes();
+    history.replaceState(null, '', '#' + (n + 1));
+  }
+  function go(d) { show(cur + d, d); }
+  document.addEventListener('keydown', function (e) {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].indexOf(e.key) >= 0) { e.preventDefault(); go(1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].indexOf(e.key) >= 0) { e.preventDefault(); go(-1); }
+    else if (e.key === 'Home') show(0, -1);
+    else if (e.key === 'End') show(slides.length - 1, 1);
+    else if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }
+    else if (e.key === 'n' || e.key === 'N') document.getElementById('notes').classList.toggle('show');
+  });
+  document.getElementById('viewport').addEventListener('click', function (e) { go(e.clientX > window.innerWidth / 3 ? 1 : -1); });
+  var tx = null;
+  document.addEventListener('touchstart', function (e) { tx = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', function (e) { if (tx === null) return; var dx = e.changedTouches[0].clientX - tx; if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1); tx = null; });
+  window.addEventListener('hashchange', function () {
+    var n = parseInt(location.hash.slice(1), 10) - 1;
+    if (!isNaN(n)) show(Math.max(0, Math.min(slides.length - 1, n)), n >= cur ? 1 : -1);
+  });
+  window.addEventListener('resize', fit);
+  fit();
+  var start = parseInt((location.hash || '#1').slice(1), 10) - 1;
+  show(isNaN(start) ? 0 : Math.max(0, Math.min(slides.length - 1, start)), 1);
+})();
+</script>
+</body>
+</html>

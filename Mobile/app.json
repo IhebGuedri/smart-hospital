@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "Hôpital Intelligent",
+    "slug": "hopital-intelligent",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Le micro sert à parler à l'assistant de l'hôpital pendant un appel vocal (derja, français ou anglais)."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "package": "tn.hopital.intelligent",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "La caméra sert à scanner votre carte d'identité (CIN) pour créer votre dossier patient.",
+          "photosPermission": "Choisir une photo de votre CIN.",
+          "microphonePermission": "Le micro sert à parler à l'assistant de l'hôpital pendant un appel vocal (derja, français ou anglais)."
+        }
+      ],
+      [
+        "react-native-audio-api",
+        {
+          "iosMicrophonePermission": "Le micro sert à parler à l'assistant de l'hôpital pendant un appel vocal (derja, français ou anglais).",
+          "iosBackgroundMode": false,
+          "androidForegroundService": false,
+          "androidPermissions": [
+            "android.permission.RECORD_AUDIO",
+            "android.permission.MODIFY_AUDIO_SETTINGS"
+          ]
+        }
+      ],
+      [
+        "@siteed/audio-studio",
+        {
+          "enablePhoneStateHandling": false,
+          "enableNotifications": false,
+          "enableBackgroundAudio": false,
+          "enableDeviceDetection": false,
+          "iosConfig": {
+            "microphoneUsageDescription": "Le micro sert à parler à l'assistant de l'hôpital pendant un appel vocal (derja, français ou anglais)."
+          }
+        }
+      ]
+    ],
+    "extra": {
+      "springUrl": "",
+      "aiUrl": ""
+    }
+  }
+}

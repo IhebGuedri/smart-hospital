@@ -1,0 +1,10 @@
+.gradle/
+.idea/
+.kotlin/
+build/
+app/build/
+dist/
+local.properties
+node_modules/
+.expo/
+*.apk

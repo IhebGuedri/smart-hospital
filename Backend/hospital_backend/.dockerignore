@@ -1,0 +1,8 @@
+target/
+.idea/
+.mvn/
+mvnw
+mvnw.cmd
+*.iml
+HELP.md
+src/main/resources/application-secrets.properties

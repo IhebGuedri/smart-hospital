@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#0B2F33</color>
+    <color name="teal">#1F7A7A</color>
+    <color name="teal_dark">#186464</color>
+    <color name="mint">#5CC4B8</color>
+    <color name="mint_bg">#DFF1EE</color>
+    <color name="bg">#EEF4F3</color>
+    <color name="soft">#F3F8F7</color>
+    <color name="line">#C9D8D8</color>
+    <color name="card_line">#E3ECEB</color>
+    <color name="muted">#5F7C7E</color>
+    <color name="danger">#B3261E</color>
+    <color name="danger_bg">#FCEDEC</color>
+    <color name="warn">#8A5A00</color>
+    <color name="warn_bg">#FFF6E5</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+</resources>

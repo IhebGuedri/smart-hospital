@@ -1,0 +1,10 @@
+fastapi
+uvicorn[standard]
+python-multipart
+python-dotenv
+httpx
+langgraph
+google-genai>=3.7,<4
+numpy
+# Déjà présents dans le venv du TP OCR (extract.py) :
+# ultralytics, paddleocr, paddlepaddle, opencv-python, pillow
