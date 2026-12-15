@@ -171,7 +171,10 @@ export function DoctorsAdminPage({ onNavigate }) {
         // Fallback already defaults to SPECIALITY_OPTIONS
       })
 
-    // Indicateurs calculés à partir de la liste réelle des médecins
+    return () => controller.abort()
+  }, [loadDoctors])
+
+  // Indicateurs calculés à partir de la liste réelle des médecins
   const coveredSpecialties = [...new Set(doctors.map((d) => d.specialty).filter(Boolean))]
   const coveredKeys = new Set(doctors.map((d) => String(d.rawSpecialty || '').toUpperCase()))
   const uncoveredSpecialties = specialitiesList
@@ -199,9 +202,6 @@ export function DoctorsAdminPage({ onNavigate }) {
     a.click()
     URL.revokeObjectURL(url)
   }
-
-  return () => controller.abort()
-  }, [loadDoctors])
 
   const breadcrumbs = [
     { label: 'Administration' },
