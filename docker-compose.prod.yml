@@ -1,0 +1,91 @@
+# Ports par défaut (serveur partagé avec OpenStudy) : web 3000, API 8180, IA 8100.
+# Production : mêmes services que docker-compose.yml, mais les images viennent de Docker Hub
+# (construites et poussées par .github/workflows/*.yml). Copié sur le serveur par le workflow deploy.yml.
+#
+#   Serveur : /opt/smart-hospital/{docker-compose.prod.yml,.env,ai.env}  (.env et ai.env écrits par le workflow)
+#   docker compose -f docker-compose.prod.yml up -d
+
+name: hospital
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hospital_db
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    # Pas de port publié : la base n'est joignable que par les autres conteneurs.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d hospital_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    image: ${DOCKER_HUB_USERNAME:?Définir DOCKER_HUB_USERNAME dans .env}/hospital-backend:${BACKEND_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/hospital_db
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-postgres}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD}
+      SHOW_SQL: "false"
+      JWT_SECRET: ${JWT_SECRET:?Définir JWT_SECRET dans .env}
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+      SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
+      VALIDATION_AVANT_RDV: ${VALIDATION_AVANT_RDV:-false}
+      AI_INTERNAL_KEY: ${INTERNAL_KEY:?Définir INTERNAL_KEY dans .env}
+      ROBOT_URL: ${ROBOT_URL:-}
+      ROBOT_API_KEY: ${ROBOT_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports:
+      - "${BACKEND_PORT:-8180}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080'"]
+      interval: 10s
+      timeout: 5s
+      start_period: 60s
+      retries: 12
+
+  ai:
+    image: ${DOCKER_HUB_USERNAME}/hospital-ai:${AI_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    # Clés LLM / Gemini (contenu du secret AI_ENV) ; les valeurs de « environment » priment.
+    env_file:
+      - path: ./ai.env
+        required: false
+    environment:
+      SPRING_URL: http://backend:8080
+      INTERNAL_KEY: ${INTERNAL_KEY}
+      OCR_DIR: /app/ocr
+      OCR_PRELOAD: ${WITH_OCR:-true}
+      ROBOT_URL: ${ROBOT_URL:-}
+      ROBOT_API_KEY: ${ROBOT_API_KEY:-}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - paddlex-cache:/home/app/.paddlex
+    ports:
+      - "${AI_PORT:-8100}:8000"
+
+  web:
+    image: ${DOCKER_HUB_USERNAME}/hospital-web:${WEB_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - ai
+    ports:
+      - "${WEB_PORT:-3000}:80"
+
+volumes:
+  db-data:
+  paddlex-cache:

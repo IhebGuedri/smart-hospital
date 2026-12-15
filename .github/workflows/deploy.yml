@@ -1,0 +1,127 @@
+name: Deploy
+
+# Déploiement sur le serveur (via Tailscale + SSH) :
+#   - appelé par backend.yml / ai.yml / web.yml après le push de leur image (un seul service) ;
+#   - lancé à la main (Actions > Deploy > Run workflow) ou quand docker-compose.prod.yml change (tous les services).
+
+on:
+  workflow_call:
+    inputs:
+      service:
+        description: Service docker-compose à mettre à jour (backend, ai, web ou all)
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      service:
+        description: Service à redéployer
+        required: true
+        default: all
+        type: choice
+        options: [all, backend, ai, web]
+  push:
+    branches: [main]
+    paths:
+      - 'docker-compose.prod.yml'
+      - '.github/workflows/deploy.yml'
+
+env:
+  DEPLOY_DIR: /opt/smart-hospital
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Un déploiement à la fois par service ; jamais annulé en cours de route.
+    concurrency:
+      group: deploy-${{ inputs.service || 'all' }}
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Tailscale
+        uses: tailscale/github-action@v3
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+
+      - name: Create deploy directory
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_DIR: ${{ env.DEPLOY_DIR }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: DEPLOY_DIR
+          script: mkdir -p "$DEPLOY_DIR"
+
+      - name: Copy docker-compose.prod.yml
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          source: docker-compose.prod.yml
+          target: ${{ env.DEPLOY_DIR }}
+
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          DEPLOY_DIR: ${{ env.DEPLOY_DIR }}
+          SERVICE: ${{ inputs.service || 'all' }}
+          DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
+          DOCKER_HUB_ACCESS_TOKEN: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          INTERNAL_KEY: ${{ secrets.INTERNAL_KEY }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+          ROBOT_URL: ${{ secrets.ROBOT_URL }}
+          ROBOT_API_KEY: ${{ secrets.ROBOT_API_KEY }}
+          AI_ENV: ${{ secrets.AI_ENV }}
+          SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED || 'true' }}
+          VALIDATION_AVANT_RDV: ${{ vars.VALIDATION_AVANT_RDV || 'true' }}
+          WITH_OCR: ${{ vars.WITH_OCR || 'true' }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_PRIVATE_KEY }}
+          envs: DEPLOY_DIR,SERVICE,DOCKER_HUB_USERNAME,DOCKER_HUB_ACCESS_TOKEN,POSTGRES_USER,POSTGRES_PASSWORD,INTERNAL_KEY,JWT_SECRET,SEED_PASSWORD,ROBOT_URL,ROBOT_API_KEY,AI_ENV,SWAGGER_ENABLED,VALIDATION_AVANT_RDV,WITH_OCR
+          script_stop: true
+          script: |
+            set -e
+            cd "$DEPLOY_DIR"
+            umask 077
+
+            # .env du projet, écrit à partir des secrets GitHub
+            cat > .env << EOF
+            DOCKER_HUB_USERNAME=$DOCKER_HUB_USERNAME
+            POSTGRES_USER=${POSTGRES_USER:-postgres}
+            POSTGRES_PASSWORD=$POSTGRES_PASSWORD
+            INTERNAL_KEY=$INTERNAL_KEY
+            JWT_SECRET=$JWT_SECRET
+            SEED_PASSWORD=$SEED_PASSWORD
+            ROBOT_URL=$ROBOT_URL
+            ROBOT_API_KEY=$ROBOT_API_KEY
+            SWAGGER_ENABLED=$SWAGGER_ENABLED
+            VALIDATION_AVANT_RDV=$VALIDATION_AVANT_RDV
+            WITH_OCR=$WITH_OCR
+            EOF
+            # Clés LLM / Gemini du service IA (même format que AiService/.env)
+            printf '%s\n' "$AI_ENV" | tr -d '\r' > ai.env
+
+            echo "$DOCKER_HUB_ACCESS_TOKEN" | docker login -u "$DOCKER_HUB_USERNAME" --password-stdin
+
+            COMPOSE="docker compose -f docker-compose.prod.yml"
+            if [ "$SERVICE" = "all" ]; then
+              $COMPOSE pull
+              $COMPOSE up -d --remove-orphans
+            else
+              $COMPOSE pull "$SERVICE"
+              # Démarre aussi la base / les dépendances si elles ne tournent pas encore (premier déploiement).
+              $COMPOSE up -d "$SERVICE"
+            fi
+
+            docker image prune -f
+            $COMPOSE ps
