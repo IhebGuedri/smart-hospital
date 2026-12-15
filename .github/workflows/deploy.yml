@@ -88,7 +88,6 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           envs: DEPLOY_DIR,SERVICE,DOCKER_HUB_USERNAME,DOCKER_HUB_ACCESS_TOKEN,POSTGRES_USER,POSTGRES_PASSWORD,INTERNAL_KEY,JWT_SECRET,SEED_PASSWORD,ROBOT_URL,ROBOT_API_KEY,AI_ENV,SWAGGER_ENABLED,VALIDATION_AVANT_RDV,WITH_OCR
-          script_stop: true
           script: |
             set -e
             cd "$DEPLOY_DIR"
