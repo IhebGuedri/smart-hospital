@@ -39,6 +39,8 @@ services:
       SEED_PASSWORD: ${SEED_PASSWORD:-}
       SWAGGER_ENABLED: ${SWAGGER_ENABLED:-false}
       VALIDATION_AVANT_RDV: ${VALIDATION_AVANT_RDV:-false}
+      # Domaine public (tunnel Cloudflare) et accès par Tailscale autorisés par CORS
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://hospital.ihebguedri.tech,http://100.*.*.*:*}
       AI_INTERNAL_KEY: ${INTERNAL_KEY:?Définir INTERNAL_KEY dans .env}
       ROBOT_URL: ${ROBOT_URL:-}
       ROBOT_API_KEY: ${ROBOT_API_KEY:-}

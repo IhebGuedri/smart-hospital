@@ -33,11 +33,20 @@ public class SecurityConfig {
     private final MyUserDetailsService userDetailsService;
     private final JWTFilter jwtFilter;
 
+    /** Origines supplémentaires, séparées par des virgules (CORS_ORIGINS), ex. https://hospital.ihebguedri.tech */
+    @org.springframework.beans.factory.annotation.Value("${app.cors.extra-origins:}")
+    private String extraOrigins;
+
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
         // Front web (Vite), application mobile Expo (web : 8081) et appareils du réseau local.
-        configuration.setAllowedOriginPatterns(List.of("http://localhost:*", "http://127.0.0.1:*", "http://192.168.*.*:*", "http://10.*.*.*:*"));
+        List<String> origins = new java.util.ArrayList<>(List.of("http://localhost:*", "http://127.0.0.1:*", "http://192.168.*.*:*", "http://10.*.*.*:*"));
+        // Front déployé (nom de domaine public, adresse Tailscale…)
+        for (String o : extraOrigins.split(",")) {
+            if (!o.isBlank()) origins.add(o.trim());
+        }
+        configuration.setAllowedOriginPatterns(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         configuration.setAllowCredentials(true);
